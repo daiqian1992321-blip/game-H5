@@ -56,3 +56,20 @@ test('signed publishing, schema isolation, replay blocking and live removal',asy
  assert.deepEqual(await read(),[])
  assert.equal(await send(packet(now,[valid])),409)
 })
+
+test('Pages serves its own assets and reads only the public listings across origins',async()=>{
+ const base='https://daiqian1992321-blip.github.io/game-H5/'
+ const origin=new URL(base).origin
+ const get=(path,source=origin)=>app.fetch(new Request('https://example.org'+path,{headers:{Origin:source}}),{})
+ const html=await (await get('/')).text()
+ assert(html.includes('rel="canonical" href="'+base+'"'))
+ for(const [,url] of html.matchAll(/(?:src|href)="(\.\/[^"]*)"/g)){
+   assert(new URL(url,base).href.startsWith(base))
+   assert.equal((await get('/live/'+url.slice(2))).status,200)
+ }
+ const live=await get('/rooms.json')
+ assert.equal(live.headers.get('Access-Control-Allow-Origin'),origin)
+ assert.equal((await get('/rooms.json','https://other.example')).headers.get('Access-Control-Allow-Origin'),null)
+ assert.equal((await get('/api/publish')).headers.get('Access-Control-Allow-Origin'),null)
+ assert.equal((await get('/worker.mjs')).status,404)
+})

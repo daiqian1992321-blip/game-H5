@@ -1,4 +1,5 @@
 // One signed, replaceable snapshot. Public responses always enforce the observation TTL.
+const pagesOrigin='https://daiqian1992321-blip.github.io'
 const TTL = 180000
 const keyName='now.json'
 function from64(raw){
@@ -82,16 +83,23 @@ export default {
     if(path.startsWith('/creator/')){
       const room=(await current(env)).find(r=>'/creator/'+r.id===path)
       if(!room) return new Response(null,{status:404,headers})
-      headers['Content-Security-Policy']="default-src 'none'; script-src https://www.tiktok.com/embed.js; frame-src https://www.tiktok.com; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'"
-      headers['X-Frame-Options']='SAMEORIGIN'
+      headers['Content-Security-Policy']="default-src 'none'; script-src https://www.tiktok.com/embed.js; frame-src https://www.tiktok.com; style-src 'unsafe-inline'; frame-ancestors 'self' https://daiqian1992321-blip.github.io; base-uri 'none'"
+      delete headers['X-Frame-Options']
       headers['Content-Type']='text/html; charset=utf-8'
       const id=room.id
       const markup='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"><blockquote class="tiktok-embed" cite="https://www.tiktok.com/@'+id+'" data-unique-id="'+id+'" data-embed-type="creator" data-embed-from="oembed" style="margin:0;min-width:288px"><section><a href="https://www.tiktok.com/@'+id+'" target="_blank" rel="noopener noreferrer">@'+id+'</a></section></blockquote><script async src="https://www.tiktok.com/embed.js"></script></body></html>'
       return new Response(request.method==='HEAD'?null:markup,{headers})
     }
+    if(path==='/rooms.json'){
+      headers['Vary']='Origin'
+      if(request.headers.get('Origin')===pagesOrigin){
+        headers['Access-Control-Allow-Origin']=pagesOrigin
+      }
+    }
+    const asset=path.startsWith('/live/')?path.slice(5):path
     const entry = path === '/rooms.json' ?
       ['application/json',JSON.stringify(await current(env))] :
-      FILES[path==='/' || path==='/live/'?'/index.html':path]
+      FILES[asset==='/'?'/index.html':asset]
     if(!entry) return new Response(null,{status:404,headers})
     headers['Content-Type']=entry[0]+'; charset=utf-8'
     return new Response(request.method==='HEAD'?null:entry[1],{headers})

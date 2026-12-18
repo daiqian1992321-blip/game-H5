@@ -1,4 +1,6 @@
 const $=selector=>document.querySelector(selector)
+const publicSite=new URL('https://daiqian1992321-blip.github.io/game-H5/')
+const apiBase=location.origin===publicSite.origin?'https://nightwave-live-th.daiqian1992321.chatgpt.site':''
 let lastCards=''
 const words={
  th:{share:'แชร์',watch:'ดูไลฟ์เกม',play:'เล่นไปด้วยกัน',hint:'เลือกห้องที่ชอบ แล้วแตะเพื่อดูไลฟ์บน TikTok',now:'กำลังไลฟ์',go:'เลือกห้องไลฟ์',refresh:'รีเฟรช',legal:'Nightwave เป็นเว็บไซต์อิสระ ไม่ใช่ส่วนหนึ่งของ TikTok',empty:'ยังไม่มีไลฟ์ให้ดูตอนนี้',later:'แวะกลับมาดูรอบถัดไปนะ',error:'โหลดรายการไลฟ์ไม่ได้',retry:'ลองรีเฟรชอีกครั้ง',view:'ดูไลฟ์บน TikTok',profile:'ดูโปรไฟล์ TikTok',updated:'ยังไม่มีไลฟ์ใหม่',done:'อัปเดตรายการแล้ว',copied:'คัดลอกลิงก์แล้ว',min:'นาที',duration:'ไลฟ์มาแล้ว',title:'ไลฟ์เกมบน TikTok'},
@@ -18,7 +20,7 @@ function profile(id){
  const frame=document.createElement('iframe')
  frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox')
  frame.title=t('profile')
- frame.src='/creator/'+id
+ frame.src=apiBase+'/creator/'+id
  const anchor=document.createElement('a')
  anchor.href='https://www.tiktok.com/@'+id
  anchor.target='_blank'
@@ -85,7 +87,7 @@ async function refresh(manual=false){
    const controller=new AbortController()
    const timer=setTimeout(()=>controller.abort(),8000)
    try{
-    const response=await fetch('/rooms.json',{cache:'no-store',signal:controller.signal})
+    const response=await fetch(apiBase+'/rooms.json',{credentials:'omit',cache:'no-store',signal:controller.signal})
     if(!response.ok)throw Error()
     const list=await response.json()
     rooms=list.map(r=>{
@@ -108,7 +110,7 @@ $('#language').onclick=()=>{
  render()
 }
 $('#share').onclick=async()=>{
- const url=location.origin+'/'
+ const url=publicSite.href
  try{
    if(navigator.share){await navigator.share({title:document.title,url});return}
    await navigator.clipboard.writeText(url)

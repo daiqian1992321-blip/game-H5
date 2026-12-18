@@ -1,6 +1,6 @@
 # Nightwave Live
 
-**[打开直播大厅 · ดูไลฟ์เกมบน TikTok](https://nightwave-live-th.daiqian1992321.chatgpt.site/)**
+**[打开直播大厅 · ดูไลฟ์เกมบน TikTok](https://daiqian1992321-blip.github.io/game-H5/)**
 
 手机和电脑均可访问。默认泰文，右上角可切换中文。点击在播卡片前往主播的 TikTok 直播间。
 
@@ -20,4 +20,4 @@ npm run dev
 
 ## 发布与状态
 
-本仓库保存网站代码。网站由 Sites 托管，推送到 GitHub 不会自动部署。服务端只保存最新一份经过签名验证的在播列表。私钥留在 Mac 钥匙串，仓库只包含验签公钥。请勿提交采集库、登录凭据或运行日志。
+GitHub Pages 从 main 分支的 docs 目录发布观众网页。Sites 提供动态房间接口及签名验证。前端和服务端分别发布，修改服务端时须同步更新 Sites。服务端只保存最新一份经过签名验证的在播列表。私钥留在 Mac 钥匙串，仓库只包含验签公钥。请勿提交采集库、登录凭据或运行日志。
