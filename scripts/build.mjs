@@ -6,4 +6,6 @@ for(const [name,type] of Object.entries({'index.html':'text/html','icon.svg':'im
 await mkdir('dist/server',{recursive:true})
 await mkdir('dist/.openai',{recursive:true})
 await copyFile('.openai/hosting.json','dist/.openai/hosting.json')
-await writeFile('dist/server/index.js','const FILES='+JSON.stringify(files)+';\n'+await readFile('worker.mjs','utf8'))
+const key=(await readFile("sync-public.txt","utf8")).trim()
+if (Buffer.from(key,'base64').length!==65) throw Error('missing public key')
+await writeFile('dist/server/index.js','const VERIFY_KEY='+JSON.stringify(key)+';const FILES='+JSON.stringify(files)+';\n'+await readFile('worker.mjs','utf8'))

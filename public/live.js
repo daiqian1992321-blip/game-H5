@@ -1,4 +1,5 @@
 const $=selector=>document.querySelector(selector)
+let lastCards=''
 const words={
  th:{share:'แชร์',watch:'ดูไลฟ์เกม',play:'เล่นไปด้วยกัน',hint:'เลือกห้องที่ชอบ แล้วแตะเพื่อดูไลฟ์บน TikTok',now:'กำลังไลฟ์',go:'เลือกห้องไลฟ์',refresh:'รีเฟรช',legal:'Nightwave เป็นเว็บไซต์อิสระ ไม่ใช่ส่วนหนึ่งของ TikTok',empty:'ยังไม่มีไลฟ์ให้ดูตอนนี้',later:'แวะกลับมาดูรอบถัดไปนะ',error:'โหลดรายการไลฟ์ไม่ได้',retry:'ลองรีเฟรชอีกครั้ง',view:'ดูไลฟ์บน TikTok',profile:'ดูโปรไฟล์ TikTok',updated:'ยังไม่มีไลฟ์ใหม่',done:'อัปเดตรายการแล้ว',copied:'คัดลอกลิงก์แล้ว',min:'นาที',duration:'ไลฟ์มาแล้ว',title:'ไลฟ์เกมบน TikTok'},
  zh:{share:'分享',watch:'看游戏直播',play:'一起玩',hint:'选一个喜欢的直播间，点进 TikTok 一起玩。',now:'正在直播',go:'选择直播间',refresh:'刷新',legal:'Nightwave 是独立网站，与 TikTok 无隶属关系。',empty:'暂时没有可看的直播',later:'晚点再来看看吧。',error:'直播列表加载失败',retry:'请刷新重试。',view:'进入 TikTok 直播间',profile:'查看 TikTok 主页',updated:'暂时没有新直播',done:'列表已刷新',copied:'链接已复制',min:'分钟',duration:'已开播',title:'TikTok 游戏直播'}
@@ -68,7 +69,11 @@ function render(){
  $('#empty').hidden=active
  $('#message').textContent=failed?t('error'):t('empty')
  $('#detail').textContent=failed?t('retry'):t('later')
- $('#cards').replaceChildren(...rooms.map(card))
+ const stamp=JSON.stringify([lang,rooms.map(({id,name,minutes,avatar})=>[id,name,minutes,avatar])])
+ if(stamp!==lastCards){
+   $('#cards').replaceChildren(...rooms.map(card))
+   lastCards=stamp
+ }
  if(active)expiry=setTimeout(render,Math.max(10,Math.min(...rooms.map(r=>r.until-now),60000)))
 }
 async function refresh(manual=false){
@@ -83,10 +88,13 @@ async function refresh(manual=false){
     const response=await fetch('/rooms.json',{cache:'no-store',signal:controller.signal})
     if(!response.ok)throw Error()
     const list=await response.json()
-    rooms=list.map(r=>({...r,loaded:started,until:started+1000*r.seconds}))
+    rooms=list.map(r=>{
+      const existing=rooms.find(prev=>prev.id===r.id)
+      return Object.assign(existing||{},r,{avatar:r.avatar,name:r.name,minutes:r.minutes,loaded:started,until:started+1000*r.seconds})
+    })
     failed=false
    }finally{clearTimeout(timer)}
- }catch{rooms=[];failed=true}
+ }catch{rooms=rooms.filter(r=>r.until>Date.now());failed=rooms.length===0}
  loading=false
  $('#refresh').disabled=false
  render()
@@ -115,4 +123,5 @@ $('#share').onclick=async()=>{
 $('#done').onclick=()=>$('#copy').close()
 window.addEventListener('pageshow',e=>{if(e.persisted){render();refresh()}})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();refresh()}})
+setInterval(()=>{if(!document.hidden)refresh()},30000)
 refresh()

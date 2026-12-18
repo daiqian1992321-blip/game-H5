@@ -1,5 +1,45 @@
-// Only the operator can set a manual release. No browser write routes or collector access.
+// One signed, replaceable snapshot. Public responses always enforce the observation TTL.
 const TTL = 180000
+const keyName='now.json'
+function from64(raw){
+  return Uint8Array.from(atob(raw),v=>v.charCodeAt(0))
+}
+export async function update(request,bucket,now,publicKey=VERIFY_KEY) {
+  const reply=status=>new Response(null,{status,headers:{'Cache-Control':'no-store'}})
+  const sig=request.headers.get('X-Nightwave-Signature')||''
+  if(!/^[A-Za-z0-9+/]{86}==$/.test(sig))return reply(401)
+  const size=Number(request.headers.get('content-length'))
+  if(!Number.isInteger(size)||size<=0||size>65536)return reply(413)
+  const body=await request.text()
+  if(body.length>65536)return reply(413)
+  const pub=await crypto.subtle.importKey('raw',from64(publicKey),{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
+  const bytes=new TextEncoder().encode('nightwave-live-v1\n'+body)
+  if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,from64(sig),bytes))return reply(401)
+  let data
+  try { data=JSON.parse(body) } catch {return reply(400)}
+  if(!Number.isSafeInteger(data?.sent)||Math.abs(data.sent-now)>90000 ||
+     !Array.isArray(data.rooms)||data.rooms.length>100)return reply(400)
+  const clean=[]
+  for(const item of data.rooms){
+    if(!Number.isSafeInteger(item?.at)||item.at>data.sent||item.at>now+10000)return reply(400)
+    const [room]=listing(JSON.stringify([item]),Math.max(now,item.at))
+    if(!room)continue
+    const copy={id:room.id,state:'live',at:item.at,name:room.name,avatar:room.avatar}
+    if(room.minutes!==undefined)copy.start=item.start
+    clean.push(copy)
+  }
+  if(!bucket)return reply(503)
+  const prior=await bucket.head(keyName)
+  if(prior && Number(prior.customMetadata?.sent)>=data.sent)return reply(409)
+  const result=await bucket.put(keyName,JSON.stringify(clean),{
+    customMetadata:{sent:String(data.sent)},onlyIf:prior?{etagMatches:prior.etag}:{etagDoesNotMatch:'*'}
+  })
+  return reply(result?204:409)
+}
+async function current(env) {
+  const raw=env.BUCKET?await (await env.BUCKET.get(keyName))?.text():env.PREVIEW_ROOMS
+  return listing(raw,Date.now())
+}
 export function listing(raw, now) {
   const rooms = []
   const seen = new Set()
@@ -37,9 +77,10 @@ export default {
       'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
       'Content-Security-Policy':"default-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; img-src 'self' https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; frame-src 'self'"
     }
+    if(path==='/api/publish'&&request.method==='POST')return update(request,env.BUCKET,Date.now())
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers})
     if(path.startsWith('/creator/')){
-      const room=listing(env.LIVE_ROOMS,Date.now()).find(r=>'/creator/'+r.id===path)
+      const room=(await current(env)).find(r=>'/creator/'+r.id===path)
       if(!room) return new Response(null,{status:404,headers})
       headers['Content-Security-Policy']="default-src 'none'; script-src https://www.tiktok.com/embed.js; frame-src https://www.tiktok.com; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'"
       headers['X-Frame-Options']='SAMEORIGIN'
@@ -49,7 +90,7 @@ export default {
       return new Response(request.method==='HEAD'?null:markup,{headers})
     }
     const entry = path === '/rooms.json' ?
-      ['application/json',JSON.stringify(listing(env.LIVE_ROOMS,Date.now()))] :
+      ['application/json',JSON.stringify(await current(env))] :
       FILES[path==='/' || path==='/live/'?'/index.html':path]
     if(!entry) return new Response(null,{status:404,headers})
     headers['Content-Type']=entry[0]+'; charset=utf-8'
