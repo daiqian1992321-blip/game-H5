@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090c15">
+<meta name="description" content="ดูไลฟ์เกมบน TikTok กับ Nightwave เลือกช่องที่กำลังไลฟ์แล้วเข้าไปร่วมเล่นได้เลย">
+<meta property="og:title" content="Nightwave · TikTok LIVE">
+<meta property="og:description" content="ดูไลฟ์เกม เล่นไปด้วยกัน">
+<meta property="og:type" content="website">
+<title>Nightwave · ไลฟ์เกมบน TikTok</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/night.css">
+<script defer src="/scene.js"></script><script defer src="/live.js"></script>
+</head>
+<body>
+<header>
+ <nav class="max">
+  <a class="brand" href="/"><img alt="" src="/icon.svg" width="35" height="35">Nightwave</a>
+  <button id="language"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12H21"/></svg><span>中文</span></button>
+  <button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5m-9 4H4v10h16V11h-4"/></svg><span data-t="share">แชร์</span></button>
+ </nav>
+</header>
+<main class="max">
+ <section class="hero">
+  <div class="lead">
+   <div class="tag"><svg viewBox="0 0 24 24" class="signal"><path d="M2 9v6m5-10v14M12 2v20m5-16v12m5-9v6"/></svg>TikTok LIVE</div>
+   <h1><span data-t="watch">ดูไลฟ์เกม</span><br><em data-t="play">เล่นไปด้วยกัน</em></h1>
+   <p class="desc" data-t="hint">เลือกห้องที่ชอบ แล้วแตะเพื่อดูไลฟ์บน TikTok</p>
+   <a href="#rooms" class="primary" id="join" hidden><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z"/></svg><span data-t="go">เลือกห้องไลฟ์</span></a>
+  </div>
+  <div class="art" aria-hidden="true">
+   <canvas id="sky" width="288" height="192"></canvas>
+   <div class="spark"></div>
+  </div>
+ </section>
+ <section id="rooms">
+  <div class="bar">
+   <h2><span class="dot"></span><span data-t="now">กำลังไลฟ์</span><span id="count" hidden></span></h2>
+   <button id="refresh"><svg viewBox="0 0 24 24"><path d="M20 6V2m0 4h-5M4 18v4m0-4h5M4 9A8.4 8.4 0 0 1 20 6M20 15A8.4 8.4 0 0 1 4 18"/></svg><span data-t="refresh">รีเฟรช</span></button>
+  </div>
+  <div id="cards"></div>
+  <div id="empty" role="status">
+   <svg viewBox="0 0 40 40" class="sleep"><path d="M21 10H9q-5 0-5 5v13q0 5 5 5h21q5 0 5-5v-8M12 22q2 4 5 0m5 0q2 4 5 0M26 5h9l-9 9h9M15 33l-2 4m13-4 2 4"/></svg>
+   <div><h3 id="message">กำลังโหลด…</h3><p id="detail"></p></div>
+  </div>
+ </section>
+</main>
+<footer class="max"><span>© Nightwave</span><span data-t="legal">Nightwave เป็นเว็บไซต์อิสระ ไม่ใช่ส่วนหนึ่งของ TikTok</span></footer>
+<div role="status" id="toast" hidden></div>
+<dialog id="profile"><button id="close" aria-label="Close">×</button><div id="embed"></div></dialog>
+<dialog id="copy"><input readonly aria-label="URL"><button id="done">OK</button></dialog>
+</body></html>
